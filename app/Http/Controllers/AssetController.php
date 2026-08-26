@@ -111,4 +111,48 @@ class AssetController extends Controller
         return redirect()->route('assets.index')
             ->with('success', 'Aset berhasil dihapus.');
     }
+
+    /**
+     * Halaman label QR code yang siap dicetak (satu aset).
+     */
+    public function printQr(Asset $asset)
+    {
+        return view('assets.print-qr', compact('asset'));
+    }
+
+    /**
+     * Halaman cetak QR untuk banyak aset sekaligus (mode label sheet).
+     *
+     * Sengaja dibatasi per halaman (default 24) karena tiap QR code adalah
+     * SVG dengan ratusan elemen vektor - kalau dirender ratusan sekaligus,
+     * browser (terutama saat print preview) bisa jadi berat/not responding.
+     *
+     * Contoh pemakaian:
+     *  /assets/print-qr             -> 24 label pertama
+     *  /assets/print-qr?page=2      -> 24 label berikutnya
+     *  /assets/print-qr?per_page=48 -> ubah jumlah per halaman
+     *  /assets/print-qr?ids=1,2,3   -> cetak aset tertentu saja (tanpa batas, karena biasanya sedikit)
+     */
+    public function printQrBulk(Request $request)
+    {
+        $query = Asset::query()->orderBy('asset_code');
+
+        if ($request->filled('ids')) {
+            $ids = explode(',', $request->input('ids'));
+            $assets = $query->whereIn('id', $ids)->get();
+
+            return view('assets.print-qr-bulk', [
+                'assets' => $assets,
+                'paginated' => false,
+            ]);
+        }
+
+        $perPage = min((int) $request->input('per_page', 24), 60); // dikunci maksimal 60/halaman
+        $assets = $query->paginate($perPage)->withQueryString();
+
+        return view('assets.print-qr-bulk', [
+            'assets' => $assets,
+            'paginated' => true,
+        ]);
+    }
 }

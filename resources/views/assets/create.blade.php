@@ -1,15 +1,14 @@
 @extends('layouts.app')
 @section('title', 'Tambah Aset')
+@section('breadcrumb', 'Halaman / Aset / Tambah')
 
 @section('content')
-    <h3 class="mb-3">Tambah Aset</h3>
-
-    <form action="{{ route('assets.store') }}" method="POST" enctype="multipart/form-data" class="card p-4">
+    <form action="{{ route('assets.store') }}" method="POST" enctype="multipart/form-data" class="card" style="max-width: 720px;">
         @csrf
         @include('assets._form')
-        <div class="mt-3">
+        <div>
             <button type="submit" class="btn btn-primary">Simpan</button>
-            <a href="{{ route('assets.index') }}" class="btn btn-outline-secondary">Batal</a>
+            <a href="{{ route('assets.index') }}" class="btn btn-outline">Batal</a>
         </div>
     </form>
 @endsection
