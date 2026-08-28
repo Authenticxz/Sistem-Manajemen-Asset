@@ -43,12 +43,29 @@
 </div>
 <div class="form-group">
     <label class="form-label">Dokumen BA Serah Terima</label>
-    <input type="file" name="dokumen" class="form-control" accept=".pdf,.jpg,.jpeg,.png">
+    <div class="row-flex" style="gap:10px;">
+        <label for="dokumenInput" class="btn btn-outline btn-sm" style="cursor:pointer; margin:0; white-space:nowrap;">📁 Pilih File</label>
+        <span id="dokumenFileName" style="font-size:13px; color: var(--muted);">
+            @if (isset($asset) && $asset->dokumen)
+                <a href="{{ Storage::url($asset->dokumen) }}" target="_blank" class="table-link">📄 {{ basename($asset->dokumen) }}</a>
+            @else
+                Belum ada file dipilih
+            @endif
+        </span>
+    </div>
+    <input type="file" name="dokumen" id="dokumenInput" accept=".pdf,.jpg,.jpeg,.png" hidden>
     @isset($asset)
         @if ($asset->dokumen)
-            <div class="form-hint">
-                Dokumen saat ini: <a href="{{ Storage::url($asset->dokumen) }}" target="_blank">lihat file</a> (upload file baru untuk mengganti)
-            </div>
+            <div class="form-hint">Pilih file baru untuk mengganti dokumen ini (nama file asli akan tetap dipertahankan).</div>
         @endif
     @endisset
 </div>
+
+<script>
+    document.getElementById('dokumenInput')?.addEventListener('change', function () {
+        const label = document.getElementById('dokumenFileName');
+        if (this.files[0]) {
+            label.innerHTML = '📄 ' + this.files[0].name + ' <span style="color:var(--warning)">(belum disimpan)</span>';
+        }
+    });
+</script>

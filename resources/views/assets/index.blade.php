@@ -19,6 +19,13 @@
         </form>
     </div>
     <a href="{{ route('assets.print-qr-bulk') }}" target="_blank" class="btn btn-success">🖨️ Cetak Semua QR</a>
+    <a href="{{ asset('templates/template-aset.xlsx') }}" class="btn btn-outline btn-sm" style="align-self:center;">📄 Template</a>
+    <a href="{{ route('assets.export') }}" class="btn btn-outline">⬇️ Export Excel</a>
+    <form action="{{ route('assets.import') }}" method="POST" enctype="multipart/form-data" style="display:inline">
+        @csrf
+        <input type="file" name="file" id="importAssetsFile" accept=".xlsx,.xls,.csv" hidden onchange="this.form.submit()">
+        <label for="importAssetsFile" class="btn btn-outline" style="cursor:pointer;">⬆️ Import Excel</label>
+    </form>
     <a href="{{ route('assets.create') }}" class="btn btn-primary">+ Tambah Aset</a>
 @endsection
 
@@ -32,6 +39,7 @@
                     <th>Brand / Tipe</th>
                     <th>Status</th>
                     <th>Dipegang Oleh</th>
+                    <th>Dokumen</th>
                     <th style="text-align:right">Aksi</th>
                 </tr>
             </thead>
@@ -52,6 +60,13 @@
                             <span class="badge {{ $badgeClass }}">{{ $asset->status }}</span>
                         </td>
                         <td>{{ $asset->employee?->nama ?? '-' }}</td>
+                        <td>
+                            @if ($asset->dokumen)
+                                <a href="{{ Storage::url($asset->dokumen) }}" target="_blank" class="table-link" title="{{ basename($asset->dokumen) }}">📄 Lihat</a>
+                            @else
+                                <span style="color: var(--muted);">-</span>
+                            @endif
+                        </td>
                         <td style="text-align:right">
                             <a href="{{ route('assets.edit', $asset) }}" class="btn btn-outline btn-sm">Edit</a>
                             <form action="{{ route('assets.destroy', $asset) }}" method="POST" style="display:inline" onsubmit="return confirm('Hapus aset ini?');">
@@ -62,7 +77,7 @@
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="6" class="empty-row">Belum ada data aset.</td></tr>
+                    <tr><td colspan="7" class="empty-row">Belum ada data aset.</td></tr>
                 @endforelse
             </tbody>
         </table>

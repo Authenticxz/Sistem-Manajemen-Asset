@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\AssetsExport;
+use App\Imports\AssetsImport;
 use App\Models\Asset;
 use App\Models\Employee;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
 
 class AssetController extends Controller
 {
@@ -48,12 +51,18 @@ class AssetController extends Controller
             'dokumen' => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:5120', // dokumen BA Serah Terima, maks 5MB
         ]);
 
-        if ($request->hasFile('dokumen')) {
-            $validated['dokumen'] = $request->file('dokumen')->store('dokumen-asset', 'public');
-        }
+        $file = $request->file('dokumen');
+        unset($validated['dokumen']);
 
         // asset_code dan qr_code_token otomatis dibuat lewat Model::booted()
         $asset = Asset::create($validated);
+
+        if ($file) {
+            // Simpan dengan nama file ASLI (tidak di-hash), ditaruh di folder per-ID
+            // aset supaya kalau ada 2 aset upload file dengan nama sama, tidak tabrakan.
+            $path = $file->storeAs('dokumen-asset/' . $asset->id, $file->getClientOriginalName(), 'public');
+            $asset->update(['dokumen' => $path]);
+        }
 
         return redirect()->route('assets.show', $asset)
             ->with('success', 'Aset berhasil didaftarkan dengan kode ' . $asset->asset_code . '.');
@@ -87,11 +96,12 @@ class AssetController extends Controller
         ]);
 
         if ($request->hasFile('dokumen')) {
-            // hapus dokumen lama kalau ada, lalu simpan yang baru
+            // hapus dokumen lama kalau ada, lalu simpan yang baru dengan nama ASLI
             if ($asset->dokumen) {
                 Storage::disk('public')->delete($asset->dokumen);
             }
-            $validated['dokumen'] = $request->file('dokumen')->store('dokumen-asset', 'public');
+            $file = $request->file('dokumen');
+            $validated['dokumen'] = $file->storeAs('dokumen-asset/' . $asset->id, $file->getClientOriginalName(), 'public');
         }
 
         $asset->update($validated);
@@ -154,5 +164,38 @@ class AssetController extends Controller
             'assets' => $assets,
             'paginated' => true,
         ]);
+    }
+
+    /**
+     * Download data aset sebagai file Excel.
+     */
+    public function export()
+    {
+        return Excel::download(new AssetsExport, 'data-aset-' . now()->format('Y-m-d') . '.xlsx');
+    }
+
+    /**
+     * Upload file Excel untuk import/update data aset secara massal.
+     */
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:5120',
+        ]);
+
+        $import = new AssetsImport;
+        $import->import($request->file('file'));
+
+        if ($import->failures()->isNotEmpty()) {
+            $pesan = $import->failures()->take(5)->map(function ($failure) {
+                return 'Baris ' . $failure->row() . ': ' . implode(', ', $failure->errors());
+            })->implode(' | ');
+
+            return redirect()->route('assets.index')
+                ->with('error', 'Sebagian baris gagal diimport (' . $import->failures()->count() . ' baris). ' . $pesan);
+        }
+
+        return redirect()->route('assets.index')
+            ->with('success', 'Data aset berhasil diimport.');
     }
 }

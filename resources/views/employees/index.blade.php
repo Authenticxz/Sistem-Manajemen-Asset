@@ -7,6 +7,13 @@
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
         <input type="text" name="search" value="{{ request('search') }}" placeholder="Cari NIK, nama, atau departemen...">
     </form>
+    <a href="{{ asset('templates/template-karyawan.xlsx') }}" class="btn btn-outline btn-sm" style="align-self:center;">📄 Template</a>
+    <a href="{{ route('employees.export') }}" class="btn btn-outline">⬇️ Export Excel</a>
+    <form action="{{ route('employees.import') }}" method="POST" enctype="multipart/form-data" style="display:inline">
+        @csrf
+        <input type="file" name="file" id="importEmployeesFile" accept=".xlsx,.xls,.csv" hidden onchange="this.form.submit()">
+        <label for="importEmployeesFile" class="btn btn-outline" style="cursor:pointer;">⬆️ Import Excel</label>
+    </form>
     <a href="{{ route('employees.create') }}" class="btn btn-primary">+ Tambah Karyawan</a>
 @endsection
 

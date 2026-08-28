@@ -2,8 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\EmployeesExport;
+use App\Imports\EmployeesImport;
 use App\Models\Employee;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 class EmployeeController extends Controller
 {
@@ -83,5 +86,38 @@ class EmployeeController extends Controller
 
         return redirect()->route('employees.index')
             ->with('success', 'Karyawan berhasil dihapus.');
+    }
+
+    /**
+     * Download data karyawan sebagai file Excel.
+     */
+    public function export()
+    {
+        return Excel::download(new EmployeesExport, 'data-karyawan-' . now()->format('Y-m-d') . '.xlsx');
+    }
+
+    /**
+     * Upload file Excel untuk import/update data karyawan secara massal.
+     */
+    public function import(Request $request)
+    {
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls,csv|max:5120',
+        ]);
+
+        $import = new EmployeesImport;
+        $import->import($request->file('file'));
+
+        if ($import->failures()->isNotEmpty()) {
+            $pesan = $import->failures()->take(5)->map(function ($failure) {
+                return 'Baris ' . $failure->row() . ': ' . implode(', ', $failure->errors());
+            })->implode(' | ');
+
+            return redirect()->route('employees.index')
+                ->with('error', 'Sebagian baris gagal diimport (' . $import->failures()->count() . ' baris). ' . $pesan);
+        }
+
+        return redirect()->route('employees.index')
+            ->with('success', 'Data karyawan berhasil diimport.');
     }
 }
